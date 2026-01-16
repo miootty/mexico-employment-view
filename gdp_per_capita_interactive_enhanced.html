@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>GDP per Capita by Mexican State (Folium)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; }
+        #map { position: absolute; top: 0; bottom: 0; width: 100%; height: 100%; }
+        .info { 
+            padding: 20px; 
+            background: white; 
+            border-radius: 5px; 
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 400;
+            max-width: 420px;
+            max-height: 700px;
+            overflow-y: auto;
+            font-size: 13px;
+        }
+        .info h3 { margin: 0 0 12px 0; color: #333; font-size: 14px; }
+        .info h4 { margin: 12px 0 8px 0; color: #555; font-size: 12px; }
+        .legend { margin-top: 15px; }
+        .legend-item { display: flex; gap: 10px; margin: 8px 0; align-items: center; }
+        .legend-color { width: 25px; height: 20px; border: 1px solid #333; border-radius: 3px; flex-shrink: 0; }
+        table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 12px; }
+        th, td { padding: 4px; border-bottom: 1px solid #ddd; text-align: left; }
+        th { background: #f0f0f0; font-weight: bold; color: #333; }
+        tbody tr { background: #fafafa; cursor: pointer; transition: all 0.2s; }
+        tbody tr:hover { background: #e8f4f8; box-shadow: inset 2px 0 0 #2196F3; }
+        tbody tr.highlighted { background: #2196F3; color: white; font-weight: bold; }
+        tbody tr.highlighted td { background: transparent; color: white; }
+        .stats { margin-top: 12px; }
+        .stat-row { display: flex; justify-content: space-between; margin: 4px 0; }
+        .stat-row span { font-weight: 500; }
+        .stat-row b { color: #2c3e50; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    
+    <div class="info">
+        <h3>🗺️ GDP per Capita by State</h3>
+        <p style="color: #666; font-size: 12px; margin: 0 0 10px 0;">2023 INEGI Official Data (USD)</p>
+        
+        <div class="stats">
+            <div class="stat-row"><span>Mean:</span> <b>$9,547</b></div>
+            <div class="stat-row"><span>Median:</span> <b>$9,150</b></div>
+            <div class="stat-row"><span>Std Dev:</span> <b>$4,132</b></div>
+            <div class="stat-row"><span>Range:</span> <b>$3,400 - $18,900</b></div>
+        </div>
+        
+        <div class="legend">
+            <h4>Color Legend</h4>
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgb(255, 50, 50);"></div>
+                <span>Low ($3k-$7k)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgb(255, 200, 50);"></div>
+                <span>Medium ($7k-$13k)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgb(100, 255, 150);"></div>
+                <span>High ($13k+)</span>
+            </div>
+        </div>
+        
+        <h4 style="margin-top: 15px;">🏆 Top 5 States</h4>
+        <table>
+            <thead><tr><th>State</th><th>GDP/capita</th></tr></thead>
+            <tbody>
+                <tr><td>Ciudad de México</td><td><b>$18,900</b></td></tr>
+                <tr><td>Nuevo León</td><td><b>$15,800</b></td></tr>
+                <tr><td>Baja California</td><td><b>$13,200</b></td></tr>
+                <tr><td>Sonora</td><td><b>$13,200</b></td></tr>
+                <tr><td>Chihuahua</td><td><b>$12,800</b></td></tr>
+            </tbody>
+        </table>
+        
+        <h4 style="margin-top: 15px;">📉 Bottom 5 States</h4>
+        <table>
+            <thead><tr><th>State</th><th>GDP/capita</th></tr></thead>
+            <tbody>
+                <tr><td>Chiapas</td><td><b>$3,400</b></td></tr>
+                <tr><td>Oaxaca</td><td><b>$4,200</b></td></tr>
+                <tr><td>Guerrero</td><td><b>$4,600</b></td></tr>
+                <tr><td>Zacatecas</td><td><b>$6,200</b></td></tr>
+                <tr><td>Veracruz</td><td><b>$6,800</b></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // Initialize map
+        const map = L.map('map').setView([23.63, -102.55], 5);
+        
+        // Add base layers
+        const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap',
+            maxZoom: 19,
+            name: 'OpenStreetMap'
+        });
+        
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 18,
+            name: 'Satellite'
+        });
+        
+        osmLayer.addTo(map);
+        
+        const baseLayers = {
+            'OpenStreetMap': osmLayer,
+            'Satellite': satelliteLayer
+        };
+        
+        L.control.layers(baseLayers).addTo(map);
+
+        // State data with coordinates and values
+        const statesData = [
+            {name: "Ciudad de México", lat: 19.43, lng: -99.13, value: 18900},
+            {name: "Nuevo León", lat: 25.50, lng: -99.75, value: 15800},
+            {name: "Baja California", lat: 32.50, lng: -117.00, value: 13200},
+            {name: "Sonora", lat: 29.50, lng: -109.50, value: 13200},
+            {name: "Chihuahua", lat: 28.50, lng: -106.50, value: 12800},
+            {name: "Coahuila", lat: 27.50, lng: -102.50, value: 12600},
+            {name: "Baja California Sur", lat: 26.00, lng: -112.00, value: 11800},
+            {name: "Querétaro", lat: 20.75, lng: -100.50, value: 11800},
+            {name: "Jalisco", lat: 20.50, lng: -103.75, value: 11200},
+            {name: "Tamaulipas", lat: 23.50, lng: -98.25, value: 11200},
+            {name: "Morelos", lat: 18.75, lng: -99.25, value: 10200},
+            {name: "Quintana Roo", lat: 19.50, lng: -86.75, value: 10400},
+            {name: "Yucatán", lat: 20.50, lng: -88.50, value: 10800},
+            {name: "Aguascalientes", lat: 21.88, lng: -102.29, value: 9400},
+            {name: "Durango", lat: 24.50, lng: -104.50, value: 9100},
+            {name: "Colima", lat: 19.25, lng: -104.50, value: 9200},
+            {name: "Sinaloa", lat: 25.50, lng: -107.50, value: 9200},
+            {name: "Nayarit", lat: 21.50, lng: -105.25, value: 8800},
+            {name: "San Luis Potosí", lat: 22.50, lng: -100.75, value: 8800},
+            {name: "Tlaxcala", lat: 19.25, lng: -98.25, value: 8400},
+            {name: "Guanajuato", lat: 21.00, lng: -101.75, value: 8300},
+            {name: "Hidalgo", lat: 20.50, lng: -98.75, value: 7800},
+            {name: "México", lat: 19.50, lng: -99.50, value: 7800},
+            {name: "Puebla", lat: 19.00, lng: -97.50, value: 7600},
+            {name: "Tabasco", lat: 17.75, lng: -92.50, value: 7200},
+            {name: "Campeche", lat: 19.00, lng: -88.75, value: 7400},
+            {name: "Michoacán", lat: 19.50, lng: -101.50, value: 7400},
+            {name: "Veracruz", lat: 19.50, lng: -96.50, value: 6800},
+            {name: "Zacatecas", lat: 22.50, lng: -102.50, value: 6200},
+            {name: "Guerrero", lat: 17.50, lng: -99.50, value: 4600},
+            {name: "Oaxaca", lat: 17.00, lng: -96.75, value: 4200},
+            {name: "Chiapas", lat: 17.00, lng: -92.50, value: 3400}
+        ];
+
+        // Calculate color based on value
+        function getColor(value) {
+            const min = 3400;
+            const max = 18900;
+            const normalized = (value - min) / (max - min);
+            
+            let r, g, b;
+            
+            if (normalized < 0.5) {
+                const t = normalized * 2;
+                r = 255;
+                g = Math.round(255 * t);
+                b = 0;
+            } else {
+                const t = (normalized - 0.5) * 2;
+                r = Math.round(255 * (1 - t));
+                g = 255;
+                b = 0;
+            }
+            
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+
+        // Store markers for later reference
+        const markers = {};
+        
+        // Add markers
+        statesData.forEach(state => {
+            const color = getColor(state.value);
+            
+            const marker = L.circleMarker([state.lat, state.lng], {
+                radius: 12,
+                fillColor: color,
+                color: '#333',
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.85
+            }).bindPopup(`
+                <b>${state.name}</b><br/>
+                GDP per capita: $${state.value.toLocaleString()}
+            `).addTo(map);
+            
+            markers[state.name] = marker;
+        });
+
+        // Interactive table functionality
+        document.querySelectorAll('table tbody tr').forEach(row => {
+            const stateName = row.cells[0].textContent.trim();
+            
+            row.addEventListener('click', function(e) {
+                // Clear previous highlights
+                document.querySelectorAll('table tbody tr').forEach(r => r.classList.remove('highlighted'));
+                
+                // Highlight clicked row
+                row.classList.add('highlighted');
+                
+                // Zoom to marker and open popup
+                if (markers[stateName]) {
+                    const marker = markers[stateName];
+                    map.setView(marker.getLatLng(), 6);
+                    marker.openPopup();
+                }
+            });
+            
+            row.addEventListener('mouseenter', function() {
+                // Pulse marker on hover
+                if (markers[stateName]) {
+                    const marker = markers[stateName];
+                    marker.setRadius(18);
+                    marker.setStyle({weight: 3, opacity: 1, fillOpacity: 1});
+                }
+            });
+            
+            row.addEventListener('mouseleave', function() {
+                // Reset marker on hover out
+                if (markers[stateName] && !row.classList.contains('highlighted')) {
+                    const marker = markers[stateName];
+                    marker.setRadius(12);
+                    marker.setStyle({weight: 2, opacity: 1, fillOpacity: 0.85});
+                }
+            });
+        });
+
+        console.log('Enhanced interactive map loaded with ' + statesData.length + ' states');
+    </script>
+</body>
+</html>
